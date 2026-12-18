@@ -25,6 +25,8 @@ Open http://localhost:3000 and sign in as `ada@plank.dev` (owner), `grace@plank.
 - `lib/*.ts`: queries, written in SQL with `pg`.
 - `migrations/`: SQL files applied in order by `npm run db:migrate`.
 
+`npm run remind` sends the reminders for tasks that are due; run it from a daily cron job. In the demo, mail is printed instead of sent.
+
 `npm test` runs the unit tests, `npm run typecheck` the type checker.
 
 ## License

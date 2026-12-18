@@ -46,6 +46,10 @@ export default async function TaskPage(props: PageProps<"/w/[workspace]/tasks/[t
                 ))}
               </select>
             </label>
+            <label>
+              Due
+              <input type="date" name="due" defaultValue={task.due_on ?? ""} />
+            </label>
           </div>
           <label>
             Description
@@ -58,6 +62,7 @@ export default async function TaskPage(props: PageProps<"/w/[workspace]/tasks/[t
           <h1>{task.title}</h1>
           <p>
             {statusLabels[task.status]} · {task.assignee_name ?? "Unassigned"}
+            {task.due_on && ` · due ${task.due_on}`}
           </p>
           <p className="description">{task.description}</p>
         </>
