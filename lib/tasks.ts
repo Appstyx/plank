@@ -13,12 +13,15 @@ export type Task = {
   status: Status;
   assignee_id: string | null;
   assignee_name: string | null;
+  created_by: string;
+  due_on: string | null;
   comment_count: number;
 };
 
 export type Comment = { id: string; body: string; author_name: string; created_at: Date };
 
 const taskColumns = `t.id, t.project_id, t.number, t.title, t.description, t.status, t.assignee_id, a.name as assignee_name,
+  t.created_by, to_char(t.due_on, 'YYYY-MM-DD') as due_on,
   (select count(*)::int from comments c where c.task_id = t.id) as comment_count`;
 
 export function tasksIn(projectId: string): Promise<Task[]> {
@@ -53,11 +56,21 @@ export function createTask(projectId: string, createdBy: string, title: string):
   });
 }
 
-export async function updateTask(taskId: string, fields: { title: string; description: string; status: Status; assigneeId: string | null }): Promise<void> {
-  await query(
-    "update tasks set title = $2, description = $3, status = $4, assignee_id = $5, updated_at = now() where id = $1",
-    [taskId, fields.title, fields.description, fields.status, fields.assigneeId],
-  );
+export async function updateTask(
+  taskId: string,
+  fields: { title: string; description: string; status: Status; assigneeId: string | null; dueOn: string | null },
+): Promise<void> {
+  await transaction(async (client) => {
+    // A new due date starts its reminders over, so moving a deadline reminds people about the new one.
+    await client.query(
+      "delete from task_reminders where task_id = $1 and exists (select 1 from tasks where id = $1 and due_on is distinct from $2::date)",
+      [taskId, fields.dueOn],
+    );
+    await client.query(
+      "update tasks set title = $2, description = $3, status = $4, assignee_id = $5, due_on = $6, updated_at = now() where id = $1",
+      [taskId, fields.title, fields.description, fields.status, fields.assigneeId, fields.dueOn],
+    );
+  });
 }
 
 export async function moveTask(taskId: string, status: Status): Promise<void> {

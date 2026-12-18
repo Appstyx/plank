@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authorize, workspaceAccess } from "@/lib/access";
-import { email, text } from "@/lib/forms";
+import { date, email, text } from "@/lib/forms";
 import { invite, membersOf, ownerCount, removeMember, revokeInvitation } from "@/lib/members";
 import { canRemoveMember } from "@/lib/permissions";
 import { archiveProject, createProject, projectIn } from "@/lib/projects";
@@ -63,6 +63,7 @@ export async function updateTaskAction(form: FormData) {
     description: text(form, "description", { max: 5000, optional: true }),
     status: status(form),
     assigneeId,
+    dueOn: date(form, "due"),
   });
   revalidatePath(`/w/${access.workspace.slug}/tasks/${task.id}`);
 }

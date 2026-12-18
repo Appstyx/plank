@@ -13,6 +13,7 @@ export default async function Board(props: PageProps<"/w/[workspace]/projects/[p
   if (!project) notFound();
   const tasks = await tasksIn(project.id);
   const canEdit = can(access.role, "task.edit") && !project.archived_at;
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <>
@@ -47,6 +48,11 @@ export default async function Board(props: PageProps<"/w/[workspace]/projects/[p
                     </Link>
                     <div className="meta">
                       <span>{task.assignee_name ?? "Unassigned"}</span>
+                      {task.due_on && (
+                        <span className={task.status !== "done" && task.due_on < today ? "late" : undefined}>
+                          {task.status !== "done" && task.due_on < today ? `Late, due ${task.due_on}` : `Due ${task.due_on}`}
+                        </span>
+                      )}
                       {task.comment_count > 0 && <span>{task.comment_count} comments</span>}
                     </div>
                     {canEdit && (

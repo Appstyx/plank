@@ -222,6 +222,9 @@ button.danger {
   color: var(--muted);
   font-size: 0.8rem;
 }
+.meta .late {
+  color: var(--danger);
+}
 .moves {
   display: flex;
   justify-content: space-between;
