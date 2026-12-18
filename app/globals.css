@@ -281,8 +281,39 @@ td.actions {
   color: var(--muted);
 }
 
+.column-tabs {
+  display: none;
+}
 @media (max-width: 720px) {
   .board {
     grid-template-columns: 1fr;
+  }
+  /* One column at a time: the tabs pick it, each with how many tasks it holds. */
+  .column-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .column-tabs a {
+    flex: 1;
+    padding: 0.6rem 0.25rem;
+    text-align: center;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .column-tabs a[aria-current="page"] {
+    color: var(--text);
+    box-shadow: inset 0 -2px var(--accent);
+  }
+  .column-tabs span {
+    font-variant-numeric: tabular-nums;
+  }
+  .column:not(.current) {
+    display: none;
+  }
+  .column h2 {
+    display: none;
   }
 }
