@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { authorize, workspaceAccess } from "@/lib/access";
 import { email, text } from "@/lib/forms";
 import { invite, membersOf, ownerCount, removeMember, revokeInvitation } from "@/lib/members";
-import { canRemoveMember } from "@/lib/permissions";
-import { archiveProject, createProject, projectIn } from "@/lib/projects";
+import { canArchiveProject, canRemoveMember } from "@/lib/permissions";
+import { archiveProject, createProject, deleteProject, projectIn } from "@/lib/projects";
 import { addComment, createTask, moveTask, statuses, taskIn, updateTask, type Status } from "@/lib/tasks";
 
 function status(form: FormData): Status {
@@ -19,14 +19,23 @@ function status(form: FormData): Status {
 export async function createProjectAction(form: FormData) {
   const access = await workspaceAccess(text(form, "workspace"));
   authorize(access, "project.create");
-  const id = await createProject(access.workspace.id, text(form, "name", { max: 80 }));
+  const id = await createProject(access.workspace.id, text(form, "name", { max: 80 }), access.user.id);
   redirect(`/w/${access.workspace.slug}/projects/${id}`);
 }
 
 export async function archiveProjectAction(form: FormData) {
   const access = await workspaceAccess(text(form, "workspace"));
-  authorize(access, "project.archive");
-  await archiveProject(access.workspace.id, text(form, "project"));
+  const project = await projectIn(access.workspace.id, text(form, "project"));
+  if (!project || !canArchiveProject(access.role, project, access.user.id)) throw new Error("You can't archive that project.");
+  await archiveProject(access.workspace.id, project.id);
+  redirect(`/w/${access.workspace.slug}`);
+}
+
+export async function deleteProjectAction(form: FormData) {
+  const access = await workspaceAccess(text(form, "workspace"));
+  authorize(access, "project.delete");
+  if (form.get("confirm") !== "yes") throw new Error("Tick the box to confirm the deletion.");
+  if (!(await deleteProject(access.workspace.id, text(form, "project")))) throw new Error("Only an archived project can be deleted.");
   redirect(`/w/${access.workspace.slug}`);
 }
 

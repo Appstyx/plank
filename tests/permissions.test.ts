@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { can, canRemoveMember } from "../lib/permissions";
+import { can, canArchiveProject, canRemoveMember } from "../lib/permissions";
 
 describe("roles", () => {
   test("members work on projects and tasks but don't manage people", () => {
@@ -29,5 +29,23 @@ describe("removing members", () => {
 
   test("members can't remove anyone", () => {
     expect(canRemoveMember("member", { role: "member" }, 1)).toBe(false);
+  });
+});
+
+describe("archiving and deleting projects", () => {
+  test("owners archive any project, members only the ones they started", () => {
+    expect(canArchiveProject("owner", { created_by: "someone" }, "me")).toBe(true);
+    expect(canArchiveProject("member", { created_by: "me" }, "me")).toBe(true);
+    expect(canArchiveProject("member", { created_by: "someone" }, "me")).toBe(false);
+  });
+
+  test("projects from before creators were recorded are for owners to archive", () => {
+    expect(canArchiveProject("member", { created_by: null }, "me")).toBe(false);
+    expect(canArchiveProject("owner", { created_by: null }, "me")).toBe(true);
+  });
+
+  test("only owners delete projects", () => {
+    expect(can("owner", "project.delete")).toBe(true);
+    expect(can("member", "project.delete")).toBe(false);
   });
 });
