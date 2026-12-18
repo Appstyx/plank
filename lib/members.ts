@@ -103,6 +103,17 @@ export async function addGuestProject(workspaceId: string, userId: string, proje
 
 // Unassigns the member's open tasks in this workspace so nothing stays assigned to someone who left.
 // A guest's project access goes with the membership row.
+// A guest keeps at least one project: taking the last one away would leave a member of nothing, so that's removing the guest.
+export async function removeGuestProject(workspaceId: string, userId: string, projectId: string): Promise<boolean> {
+  const rows = await query(
+    `delete from project_guests where workspace_id = $1 and user_id = $2 and project_id = $3
+       and (select count(*) from project_guests where workspace_id = $1 and user_id = $2) > 1
+     returning project_id`,
+    [workspaceId, userId, projectId],
+  );
+  return rows.length > 0;
+}
+
 export function removeMember(workspaceId: string, userId: string): Promise<void> {
   return transaction(async (client) => {
     await client.query(

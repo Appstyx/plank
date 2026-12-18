@@ -4,7 +4,7 @@ import { workspaceAccess } from "@/lib/access";
 import { membersOf, ownerCount, pendingInvitations, type Member } from "@/lib/members";
 import { can, canRemoveMember, type Role } from "@/lib/permissions";
 import { projectsIn, type Project } from "@/lib/projects";
-import { addGuestProjectAction, inviteAction, removeMemberAction, revokeInvitationAction } from "../actions";
+import { addGuestProjectAction, inviteAction, removeGuestProjectAction, removeMemberAction, revokeInvitationAction } from "../actions";
 
 const roleLabels: Record<Role, string> = { owner: "Owner", member: "Member", guest: "Guest" };
 
@@ -41,7 +41,23 @@ export default async function Members(props: PageProps<"/w/[workspace]/members">
                 {member.role === "guest" && (
                   <>
                     <br />
-                    <span className="hint">{member.projects.map((project) => project.name).join(", ")}</span>
+                    <span className="hint guest-projects">
+                      {member.projects.map((project) => (
+                        <span key={project.id}>
+                          {project.name}
+                          {canInvite && member.projects.length > 1 && (
+                            <form action={removeGuestProjectAction}>
+                              <input type="hidden" name="workspace" value={slug} />
+                              <input type="hidden" name="user" value={member.user_id} />
+                              <input type="hidden" name="project" value={project.id} />
+                              <button type="submit" className="link" aria-label={`Take ${project.name} away from ${member.name}`}>
+                                ×
+                              </button>
+                            </form>
+                          )}
+                        </span>
+                      ))}
+                    </span>
                     {canInvite && <AddGuestProject slug={slug} guest={member} projects={openProjects} />}
                   </>
                 )}
