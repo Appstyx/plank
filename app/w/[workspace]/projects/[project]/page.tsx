@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { workspaceAccess } from "@/lib/access";
-import { can } from "@/lib/permissions";
+import { can, canArchiveProject } from "@/lib/permissions";
 import { projectIn } from "@/lib/projects";
 import { statusLabels, statuses, tasksIn } from "@/lib/tasks";
-import { archiveProjectAction, createTaskAction, moveTaskAction } from "../../actions";
+import { archiveProjectAction, createTaskAction, deleteProjectAction, moveTaskAction } from "../../actions";
 
 export default async function Board(props: PageProps<"/w/[workspace]/projects/[project]">) {
   const { workspace: slug, project: projectId } = await props.params;
@@ -21,7 +21,7 @@ export default async function Board(props: PageProps<"/w/[workspace]/projects/[p
         {project.archived_at ? (
           <span className="badge">Archived</span>
         ) : (
-          can(access.role, "project.archive") && (
+          canArchiveProject(access.role, project, access.user.id) && (
             <form action={archiveProjectAction}>
               <input type="hidden" name="workspace" value={slug} />
               <input type="hidden" name="project" value={project.id} />
@@ -32,6 +32,20 @@ export default async function Board(props: PageProps<"/w/[workspace]/projects/[p
           )
         )}
       </div>
+
+      {project.archived_at && can(access.role, "project.delete") && (
+        <form action={deleteProjectAction} className="inline danger-zone">
+          <input type="hidden" name="workspace" value={slug} />
+          <input type="hidden" name="project" value={project.id} />
+          <label>
+            <input type="checkbox" name="confirm" value="yes" required /> Delete {project.name} with all its tasks and their comments. This
+            can't be undone.
+          </label>
+          <button type="submit" className="danger">
+            Delete project
+          </button>
+        </form>
+      )}
 
       <div className="board">
         {statuses.map((status, column) => (
